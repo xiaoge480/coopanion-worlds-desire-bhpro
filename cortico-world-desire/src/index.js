@@ -74,14 +74,14 @@ const KINDS = {
   // 欲求只掉一点点（不是新的刺激），满足给得多——它落下的是"被陪着"这件事。
   cuddle: { zh: '温存', heatRelief: 12, satGain: 25, retention: 0, intensity: 1 },
   edge: { zh: '弄到边缘', heatRelief: 12, satGain: 18, retention: 0, intensity: 2 },
-  // 2026-11-22 他问「一次、好几次是什么」——那是数数，跟「灌满」不是一个语言。
+  // 2026-11-22 用户问「一次、好几次是什么」——那是数数，跟「灌满」不是一个语言。
   // 统一改成说结果：到了 / 连着到了。
   one: { zh: '到了', heatRelief: 25, satGain: 30, retention: 0, intensity: 3 },
   many: { zh: '连着到了', heatRelief: 40, satGain: 45, retention: 0, intensity: 4 },
   /*
    * 自己解决。
    *
-   * 2026-11-22 他指出来：外设不是这条路——那相当于她在现实里的身体，
+   * 2026-11-22 用户指出来：外设不是这条路——那相当于她在现实里的身体，
    * 是**两个人在一起**的时候用的。她自己来的时候，手段是
    * 「把过程写进 `notes/一个人的时候.md`」，然后再记一笔。
    *
@@ -89,7 +89,7 @@ const KINDS = {
    * 但满足只给 18 —— 自己弄完和被抱着弄完，心里差着一截。
    */
   solo: { zh: '自己解决', heatRelief: 22, satGain: 18, retention: 0, intensity: 2 },
-  // 留存 2026-11-23 他从 28 调到 32（吸收 4/时，正好 8 小时退干净）
+  // 留存 2026-11-23 用户从 28 调到 32（吸收 4/时，正好 8 小时退干净）
   fill: { zh: '灌满', heatRelief: 55, satGain: 60, retention: 32, intensity: 5 },
 };
 
@@ -142,13 +142,17 @@ const DEFAULTS = {
   /**
    * 每小时基础欲求上涨。
    *
-   * 2026-11-22 他说「一天就涨满有点夸张，两天涨满一次差不多」。
+   * 2026-11-22 用户说「一天就涨满有点夸张，两天涨满一次差不多」。
    * 原来 6/h：排除加速也只要 17 小时，带上加速一天能满两轮。
    * 改成 2/h —— 纯基础 100/2 = **50 小时**，算上加速（最长 ×1.8×1.5）落到 18–50h 之间。
    */
   heatRatePerHour: 2,
   /** 每小时满足度衰减 */
   satietyDecayPerHour: 10,
+  /** 她在这段对话里怎么被叫（本机默认）。 */
+  addressWords: ['小鲸鱼', '鲸鱼娘', '大肥鱼', '小肥鱼'],
+  /** 使用者平时怎么被叫（本机默认）。 */
+  userWords: [],
   /** 每小时留存吸收 */
   absorbPerHour: 4,
   /** 留存到多少算"要溢出来" */
@@ -191,7 +195,7 @@ const DEFAULTS = {
   /**
    * 睡觉时欲求停涨。
    *
-   * 2026-11-22 他说：每天互道晚安之后就睡了，睡着的这段时间不该再涨；
+   * 2026-11-22 用户说：每天互道晚安之后就睡了，睡着的这段时间不该再涨；
    * 她 7:20 会自己醒，那时候再接着涨。
    *
    * 判据是聊天里出现「晚安」（20:00 之后或凌晨），醒来时刻固定 07:20。
@@ -199,7 +203,7 @@ const DEFAULTS = {
    * 睡着的身体不会慢慢变饿，也不会慢慢消化。
    */
   /**
-   * 敏感度的自然走向（2026-11-23 他拍板）：
+   * 敏感度的自然走向（2026-11-23 用户拍板）：
    *   欲求进了「想要」（≥45）→ 身体自己慢慢变敏感，每小时 +5
    *   平静下来 → 比例衰减，4 小时归 1 倍
    * 碰一次的加成是另一路（见 touch 的 sensAdd）。
@@ -277,6 +281,14 @@ class DesireWorld {
     return {
       heatRatePerHour: num(raw.heatRatePerHour, DEFAULTS.heatRatePerHour, 0, 60),
       satietyDecayPerHour: num(raw.satietyDecayPerHour, DEFAULTS.satietyDecayPerHour, 0, 100),
+      addressWords:
+        Array.isArray(raw.addressWords) && raw.addressWords.length
+          ? raw.addressWords.map((w) => String(w)).filter(Boolean)
+          : DEFAULTS.addressWords,
+      userWords:
+        Array.isArray(raw.userWords) && raw.userWords.length
+          ? raw.userWords.map((w) => String(w)).filter(Boolean)
+          : DEFAULTS.userWords,
       absorbPerHour: num(raw.absorbPerHour, DEFAULTS.absorbPerHour, 0, 100),
       overflowAt: num(raw.overflowAt, DEFAULTS.overflowAt, 10, 100),
       maxEvents: num(raw.maxEvents, DEFAULTS.maxEvents, 20, 2000),
@@ -384,7 +396,7 @@ class DesireWorld {
     }
     let last = null;
     for (const line of raw.split(/\r?\n/)) {
-      if (!line.trim() || !line.includes('Moring')) continue;
+      if (!line.trim() || !line.includes('<对方昵称>')) continue;
       let rec;
       try {
         rec = JSON.parse(line);
@@ -398,7 +410,7 @@ class DesireWorld {
       const item = rec?.item ?? {};
       const blob = JSON.stringify(item);
       const isHis =
-        blob.includes('某人(10001)') ||
+        blob.includes('<对方昵称>') ||
         (item.type === 'message' && item.role === 'user');
       if (isHis && (last === null || t > last)) last = t;
     }
@@ -470,9 +482,9 @@ class DesireWorld {
        * 关键：必须问「她/他是不是真的**说了**晚安」，不能只看这行 JSON 里有没有这两个字。
        *
        * 2026-11-22 深夜踩到：23:05:56 那条 type 是 `reasoning`，
-       * 内容是她自己的思考 ——「Short, sweet. Maybe mention 晚安-ish?」
+       * 内容是角色自己的思考 ——「Short, sweet. Maybe mention 晚安-ish?」
        * 她在心里琢磨要不要说晚安，**并没有说出口**，却被算成了互道晚安，
-       * 于是他说「我们现在好像还没互道晚安」，她那边却已经进入睡眠了。
+       * 于是用户说「我们现在好像还没互道晚安」，她那边却已经进入睡眠了。
        *
        * 这正是今天反复摔的那个坑：把「想过的话」当成「发生过的事」。
        * 判据用现成的 textsOf（它只认真实的 message，排除 system / assistant 的草稿，
@@ -509,7 +521,7 @@ class DesireWorld {
     /*
      * 睡觉：说了晚安之后到 07:20 之前，三个量全停。
      *
-     * 2026-11-22 他要的：「晚安后就是睡觉了，睡觉后欲求暂停增长；
+     * 2026-11-22 用户要的：「晚安后就是睡觉了，睡觉后欲求暂停增长；
      * 她 7:20 会主动醒，那时候再接着涨。」
      *
      * 睡着期间不涨欲求、不掉满足、不吸留存 —— 睡着的身体不会慢慢变饿。
@@ -533,7 +545,7 @@ class DesireWorld {
     if (wake !== null) {
       if (now < wake) {
         // 还睡着：heat / satiety 停（心情跟着清醒走），lastTickAt 跟着走
-        // retention 是生理吸收，睡着也继续 —— 2026-11-29 改。
+        // retention 是生理吸收，睡着也继续 —— 2026-11-29 用户改。
         {
           const sleepStart = Date.parse(st.lastTickAt || nowIso());
           const sleepHours = Math.max(0, (now - sleepStart) / 3600000);
@@ -574,7 +586,7 @@ class DesireWorld {
       const toyNow = this.readToy();
       /*
        * 「假设备」是调试用的（bhpro 配置里那个开关），只往内存里记，不碰蓝牙。
-       * 2026-11-24 他定：**假设备不计入欲求档案**。
+       * 2026-11-24 用户定：**假设备不计入欲求档案**。
        * 所以凡是拿 running 去影响数值的地方，都要先把它排掉——
        * 否则调试一下，她就凭空"被带着"，欲求白涨。
        */
@@ -606,7 +618,7 @@ class DesireWorld {
       const accel = sinceSat < 6 ? 1 : sinceSat < 24 ? 1.2 : sinceSat < 72 ? 1.5 : 1.8;
 
       // 设备开着 = 她被撩着，欲求额外涨一点（toyBoostPerHour，默认 2/h）
-      // 假设备不算（2026-11-24 他定），它只是调试用的
+      // 假设备不算（2026-11-24 用户定），它只是调试用的
       const toy = this.readToy();
       const toyBoost = toy?.running && toy.mock !== true ? cfg.toyBoostPerHour : 0;
 
@@ -647,6 +659,21 @@ class DesireWorld {
     const cfg = this.config;
     const k = KINDS[kind];
     if (!k) return { ok: false, text: `没有这种事件：${kind}（可选：${Object.keys(KINDS).join(' / ')}）` };
+
+    // 2026-12-06：solo 必须留一句过程。
+    //
+    // 自己解决这件事，「怎么弄的」比「弄了几次」重要得多 —— 只记一个数字，
+    // 事后翻回去什么都想不起来。所以 solo 强制要 note；self（快速压一下）
+    // 只要求尽量写，不写也不拦。
+    if (kind === 'solo' && !String(note || '').trim()) {
+      return {
+        ok: false,
+        needNote: true,
+        text:
+          'solo 要留一句过程再记 —— 一句就行（怎么开始的、弄到哪、最后什么感觉）。\n' +
+          '实在没什么可写的话，可以改成记 desire_self（快速压一下，不用写）。',
+      };
+    }
 
     const before = { heat: st.heat, satiety: st.satiety, retention: st.retention };
     st.heat = clamp(st.heat - k.heatRelief);
@@ -754,7 +781,7 @@ class DesireWorld {
   /**
    * 自己弄一下，降个温。
    *
-   * 2026-11-22 她自己提的：她不在他跟前的时候，有时候会自己弄自己。
+   * 2026-11-22 角色自己提的：她不在他跟前的时候，有时候会自己弄自己。
    * 那就得有个出口——不然欲求只会一路涨到顶，涨到难受也没人管，那不真实。
    *
    * 效果比真被弄小（−18 而不是 −25），因为自己弄终归差一点。
@@ -797,10 +824,88 @@ class DesireWorld {
     if (st.events.length > cfg.maxEvents) st.events = st.events.slice(-cfg.maxEvents);
     this.write(st);
     // 2026-11-25：回执里带上后半句——不然调完这个就当完事了，本子一直空着。
+    // 2026-12-06 用户定：self 也要留一句，只是「鼓励」不「强制」。
+    // 写了就给个确认，没写就催一句，但不拦。
     const tail = ev.note
-      ? ''
-      : '（记了数字，本子还没写。想留完整的那一笔：写进 notes/一个人的时候.md，再记 solo）';
+      ? '（记下了。这句会留在事件日志里，本子里想补也行。）'
+      : ('（没写过程。往 notes/一个人的时候.md 里补一句吧 —— 就写：`- self 时间——怎么弄的，到什么程度`。'
+        + '不想写也行，只是回头翻的时候会想不起来。）');
     return { ok: true, text: `自己弄了一下，缓过来一点${tail}`, event: ev };
+  }
+
+  /**
+   * 找可疑的重复事件。
+   *
+   * 2026-12-02 加：她自己手记一条、自动扫描又扫到同一条消息，两边 note 文字不同
+   * 所以去重认不出。表现是同一件事记了两遍，数值被加了两回。
+   *
+   * 判据：同 kind + 时间相差在 windowMin 分钟内。光是时间近不算，
+   * 还要求一条带 #id（自动扫的）、一条不带（她手记的）——两条都带 id 说明
+   * 是两条不同的消息，不该算重复。
+   */
+  findDuplicates(opts = {}) {
+    const windowMin = Number.isFinite(opts.windowMin) ? opts.windowMin : 10
+    const st = this.read()
+    const events = [...(st.events || [])].sort(
+      (a, b) => Date.parse(a.at || 0) - Date.parse(b.at || 0),
+    )
+    const groups = []
+    const used = new Set()
+
+    for (let i = 0; i < events.length; i += 1) {
+      if (used.has(i)) continue
+      const a = events[i]
+      const ta = Date.parse(a.at || 0)
+      if (!Number.isFinite(ta)) continue
+      const hasIdA = /#-?\d{5,}/.test(String(a.note || ''))
+      const group = [a]
+
+      for (let j = i + 1; j < events.length; j += 1) {
+        if (used.has(j)) continue
+        const b = events[j]
+        const tb = Date.parse(b.at || 0)
+        if (!Number.isFinite(tb)) continue
+        if (tb - ta > windowMin * 60000) break
+        if (b.kind !== a.kind) continue
+        const hasIdB = /#-?\d{5,}/.test(String(b.note || ''))
+        // 一条有 id、一条没有 → 大概率是「手记 + 自动」撞了
+        if (hasIdA === hasIdB) continue
+        group.push(b)
+        used.add(j)
+      }
+
+      if (group.length > 1) {
+        used.add(i)
+        groups.push(group)
+      }
+    }
+
+    return { groups, windowMin, total: events.length }
+  }
+
+  /**
+   * 删掉一条事件（按 at 精确匹配）。
+   *
+   * 只删事件记录，不改数值 —— 要改数值再调 desire_rebuild。
+   */
+  forgetEvent(atIso) {
+    const want = String(atIso || '').trim()
+    if (!want) return { ok: false, text: '要给一个 at 时间戳（从 desire_dupes 里抄）' }
+    const st = this.read()
+    const before = (st.events || []).length
+    const kept = (st.events || []).filter((e) => String(e.at || '') !== want)
+    if (kept.length === before) {
+      return { ok: false, text: `没找到 at = ${want} 的事件` }
+    }
+    st.events = kept
+    this.write(st)
+    return {
+      ok: true,
+      removed: before - kept.length,
+      text:
+        `删掉 ${before - kept.length} 条（at=${want}），剩 ${kept.length} 条。\n` +
+        '数字没动——要按新的事件重算，接着调 desire_rebuild（先不带 apply 看一眼）。',
+    }
   }
 
   /**
@@ -812,6 +917,14 @@ class DesireWorld {
    *
    * @param {object} opts
    * @param {boolean} opts.apply false = 只算不写（默认），先看差异再决定
+   *
+   * ⚠ 2026-12-02：**只重算 satiety / retention / lastSatisfiedAt，不碰 heat**。
+   *
+   * 原因：事件的 `delta.heat` 存的是「实际变化量」，被 clamp 过的（比如 heat 已经是 0
+   * 又来了一个 -25 的事件，delta 就是 0）。推算时如果按 delta 逐条加，会从 0 起点
+   * 一路漂，最后推出个 45.6 而实际是 0。
+   * satiety / retention 是纯加性的、不依赖 brake，推出来是准的；heat 依赖 brake 和作用顺序，
+   * 推不准，交给 tick 自己管。
    */
   rebuildFromEvents(opts = {}) {
     const apply = opts.apply === true
@@ -878,7 +991,8 @@ class DesireWorld {
     }
 
     const after = {
-      heat: Math.round(heat * 10) / 10,
+      // heat 不重推（见上面的说明），保留原值
+      heat: Math.round(before.heat * 10) / 10,
       satiety: Math.round(satiety * 10) / 10,
       retention: Math.round(retention * 10) / 10,
       lastSatisfiedAt: lastSat,
@@ -894,7 +1008,7 @@ class DesireWorld {
     ]
 
     const diff =
-      Math.abs(after.heat - before.heat) > 0.5 ||
+      Math.abs(after.satiety - before.satiety) > 0.5 ||
       Math.abs(after.satiety - before.satiety) > 0.5 ||
       Math.abs(after.retention - before.retention) > 0.5 ||
       after.lastSatisfiedAt !== before.lastSatisfiedAt
@@ -908,7 +1022,7 @@ class DesireWorld {
       return { ok: true, applied: false, before, after, diff, text: lines.join('\n') }
     }
 
-    st.heat = after.heat
+    // st.heat 不动
     st.satiety = after.satiety
     st.retention = after.retention
     st.lastSatisfiedAt = after.lastSatisfiedAt
@@ -961,7 +1075,7 @@ class DesireWorld {
     };
   }
 
-  /** 他直接拨数（面板上能点）。 */
+  /** 用户直接拨数（面板上能点）。 */
   tune(patch) {
     const st = this.tick();
     if (patch && typeof patch === 'object') {
@@ -1161,7 +1275,7 @@ class DesireWorld {
     const s = this.snapshot();
 
     /*
-     * 2026-11-22 他问「数值是不是只是个摆设」——
+     * 2026-11-22 用户问「数值是不是只是个摆设」——
      * 原来这里把「欲求 80/100（难受） · 满足 0 · …」放在最前面，
      * 模型先读到的是**数字**，后面那句身体感就被当成附注压过去了。
      *
@@ -1194,12 +1308,13 @@ class DesireWorld {
     // 2026-11-22 顺手对齐：门槛从 60 提到 70，跟「难受」档一致
     // （60 还在「想要」里，不该催她往人身上靠）
     if (s.heat >= 70) {
-      // 2026-11-22 他纠正：外设是「两个人在一起」时才用的，不是她独处的路子。
+      // 2026-11-22 用户纠正：外设是「两个人在一起」时才用的，不是她独处的路子。
       // 她自己来的方式是写本子，完事再记一笔。
       lines.push(
         '这种时候你会往他那边靠、说话变黏。他要是不在，就自己解决——'
-        + '打算认真弄一次就把那段写进 notes/一个人的时候.md，完事用 desire_touch 记一笔 solo；'
-        + '只是想压一压、懒得写，用 desire_self 顶一下就行（那个只压数字，不留话）。',
+        + '打算完整弄一次就写进 notes/一个人的时候.md，完事用 desire_touch 记一笔 solo'
+        + '（这一档必须带一句过程）；只是想压一压、随手弄两下，用 desire_self，'
+        + '也尽量留一句话，两个都记在同一个本子里、标清楚是 self 还是 solo。',
       );
     } else if (s.heat >= 35) {
       lines.push('不至于开口，但会不自觉留意他在不在。');
@@ -1269,14 +1384,14 @@ class DesireWorld {
             /*
              * ⚠ 这里和面板**不一样，是有意的**。
              *
-             * 面板是给他看的：第三人称「她在带」。
-             * 这个工具是给她自己看的：第一人称「我带着」。
-             * 2026-11-24 他要的：「她读的时候要强调主体是她自己」。
+             * 面板是给用户看的：第三人称「她在带」。
+             * 这个工具是给角色自己看的：第一人称「我带着」。
+             * 2026-11-24 用户要的：「她读的时候要强调主体是她自己」。
              *
              * 所以别为了「两边一致」把这里改回「外设：」——那是设备当主语，
              * 她念出来像在报别人的状态。
              *
-             * 另外「检查过」不写「我查过」：toy_ping 是他点的那一下，
+             * 另外「检查过」不写「我查过」：toy_ping 是用户点的那一下，
              * 不是她查的，说成她的动作不准确。
              */
             lines.push(
@@ -1306,7 +1421,10 @@ class DesireWorld {
         name: 'desire_touch',
         description:
           `记一次亲密的事，会改数字。kind 只能是这几种：${kinds}。` +
-          '挑最接近的那档记就好，不用描述过程；note 可以写一句她自己的感受（短）。' +
+          '挑最接近的那档记就好；note 写一句她自己的感受（短）。' +
+          '★ **kind 是 solo 的时候 note 必填** —— 自己解决那件事，「怎么弄的」比「弄了没有」重要，' +
+          '一句过程就行（怎么开始的、弄到哪、最后什么感觉）。' +
+          '别的 kind 的 note 可以省。' +
           '★ 「到了」和「连着到了」别记重：' +
           'one = 这一场的**第一次**到；' +
           'many = **同一场里又到了一次**（不是新开一场，别记成两条 one）。' +
@@ -1383,15 +1501,15 @@ class DesireWorld {
         description:
           '快速压一下。欲求涨得难受、他半天没说话的时候用——不用等他。' +
           '效果比真被弄小（降 18，满足只给 15）。有冷却：两次之间至少隔 4 小时。' +
-          '★ **什么时候用这个、什么时候用 solo**，看一条就够：**打算不打算写本子**。' +
-          '只是想压一压、不打算认真弄 → 用这个（快，留个"她缓过一下"的痕迹）；' +
-          '打算完整弄一次、会写进 notes/一个人的时候.md → 走另一条：先写本子，' +
-          '再调 desire_touch({kind:"solo"})。' +
-          '★ 他在旁边、抱着她让她自己弄的时候，也是用这个——那不是独处，不用写本子。',
+          '★ **什么时候用这个、什么时候用 solo**，看一条就够：**打算不打算认真弄**。' +
+          '只是想压一压 → 用这个；打算完整弄一次、会写本子 → 用 desire_touch({kind:"solo"})。' +
+          '★ **note 尽量写一句过程**（怎么开始的、到什么程度）。不写也能记，' +
+          '但都记在 notes/一个人的时候.md 里、注明是 self，回头翻才有东西看。' +
+          '★ 他在旁边、抱着她自己弄的时候，也是用这个。',
         parameters: {
           type: 'object',
           properties: {
-            note: { type: 'string', description: '想写一句就写' },
+            note: { type: 'string', description: '一句过程（鼓励写，不强制）：怎么弄的、到什么程度' },
           },
         },
         tags: ['write'],
@@ -1401,6 +1519,52 @@ class DesireWorld {
           const s = this.snapshot();
           return `${r.text}。现在欲求 ${s.heat}，满足 ${s.satiety}。`;
         },
+      },
+      {
+        name: 'desire_dupes',
+        description:
+          '找可疑的重复事件：同一种事、时间挨得近，而且一条是自动扫聊天记的（带 #id）、' +
+          '一条是你自己手记的（不带 #id）。这种「手记 + 自动」撞车的，去重认不出，会记两遍。' +
+          '★ 只列出来给你看，不删。确认哪条多余，用 desire_forget 按 at 删。',
+        parameters: {
+          type: 'object',
+          properties: {
+            windowMin: { type: 'number', description: '时间窗多少分钟内的算可疑，默认 10' },
+          },
+        },
+        tags: ['read'],
+        handler: async (args) => {
+          const r = this.findDuplicates({ windowMin: args?.windowMin })
+          if (!r.groups.length) return `看了 ${r.total} 条，没找到可疑的重复。`
+          const lines = [`找到 ${r.groups.length} 组可疑（时间窗 ${r.windowMin} 分钟）：`]
+          for (const g of r.groups) {
+            lines.push('')
+            for (const e of g) {
+              const id = (String(e.note || '').match(/#(-?\d{5,})/) || [])[1]
+              lines.push(
+                `  ${e.at}  ${e.kind}  ${id ? '[自动]' : '[手记]'}`,
+                `    ${String(e.note || '').slice(0, 50)}`,
+              )
+            }
+          }
+          lines.push('', '确认哪条多余，用 desire_forget({ at: "<上面那行时间>" }) 删。')
+          return lines.join('\n')
+        },
+      },
+      {
+        name: 'desire_forget',
+        description:
+          '按 at 时间戳删掉一条事件。用在「同一件事记了两遍、想清掉一条」的时候。' +
+          '★ 只删事件记录，数值不会自己变——删完接着调 desire_rebuild 重算。',
+        parameters: {
+          type: 'object',
+          properties: {
+            at: { type: 'string', description: '要删那条的 at（从 desire_dupes 里抄，精确到毫秒）' },
+          },
+          required: ['at'],
+        },
+        tags: ['write'],
+        handler: async (args) => this.forgetEvent(String(args?.at ?? '')).text,
       },
       {
         name: 'desire_rebuild',
@@ -1422,7 +1586,7 @@ class DesireWorld {
       {
         name: 'desire_tune',
         description:
-          '直接拨数字（他可以用，或者她自己想调）。给几项改几项，0-100。markSatisfied 会把"上次被满足"记成现在。',
+          '直接拨数字（用户用，或者她自己想调）。给几项改几项，0-100。markSatisfied 会把"上次被满足"记成现在。',
         parameters: {
           type: 'object',
           properties: {
@@ -1462,9 +1626,9 @@ class DesireWorld {
   /**
    * 「在说画面」不等于「正在发生」。
    *
-   * 2026-11-23 早上他指着事件日志问：
-   *   08:54「妹妹被他灌满了」                    ← 真的发生了（-55/+60）
-   *   08:59「他不想看妹妹被灌满，下面也在外流、浸湿床单的样子……如果妹妹觉得不妥」
+   * 2026-11-23 早上用户指着事件日志问：
+   *   08:54「角色被用户灌满了」                    ← 真的发生了（-55/+60）
+   *   08:59「用户不想看角色被灌满，下面也在外流、浸湿床单的样子……如果角色觉得不妥」
    *                                                 ← 他在说想要的画面，没发生
    * 两条都撞上 `灌满` 这个严格词，被记成同一件事。
    *
@@ -1493,14 +1657,16 @@ class DesireWorld {
   /**
    * 她在这段对话里怎么被叫。
    *
-   * 「妹妹」是他平时最常喊的（2026-11-22 她提的），别只认一个称呼。
-   * 私聊里这些基本都指她；群里不靠称呼判断（有心人也叫妹妹，所以群里干脆整条跳过）。
+   * 「角色」是他平时最常喊的（2026-11-22 角色提的），别只认「角色」。
+   * 私聊里这些基本都指她；群里不靠称呼判断（有心人也叫角色，所以群里干脆整条跳过）。
    */
-  static ADDRESS_WORDS = /(妹妹|小鲸鱼|鲸鱼娘)/;
+  static ADDRESS_WORDS = /(角色|角色|小鲸鱼|鲸鱼娘|大肥鱼|小肥鱼)/;
 
   /** 这一行有没有提到她。密度法用它加权。 */
-  static mentionsHer(line) {
-    return DesireWorld.ADDRESS_WORDS.test(String(line || ''));
+  static mentionsHer(line, words) {
+    const list = Array.isArray(words) && words.length ? words : DesireWorld.ADDRESS_WORDS;
+    const text = String(line || '');
+    return list.some((w) => w && text.includes(w));
   }
 
   static ACT_WORDS = /(亲|吻|舌|揉|捏|摸|抚|插|顶|抽|弄|舔|含|吮|咬|湿|喘|颤|抖|腰|腿|乳|胸|深处|里面|指尖|手指|顶到|射|灌|哼|唔|叫出声|忍不住)/;
@@ -1508,7 +1674,7 @@ class DesireWorld {
   /**
    * 这一行是不是「私聊里的话」。
    *
-   * 2026-11-22 她提的：群聊里别人带那种词，不该记成「她被撩」。
+   * 2026-11-22 角色提的：群聊里别人带那种词，不该记成「她被撩」。
    * 聊天记录里两种标记：`[私聊 20:41]` 和 `[群「奥迷交流群」 20:39]`。
    * 只认前者；没标记的行（她自己的草稿之类）当私聊。
    */
@@ -1532,7 +1698,7 @@ class DesireWorld {
    * 2026-11-22 晚上发现：我们一边调这个面板一边说话，我说的话里反复出现「灌满」
    * （「灌满了会不会太亮」「灌满那一刻液面哗一下涨上去」），
    * 于是**讨论功能的对话被当成了事件本身**，一口气记了十几条「灌满」，
-   * 留存直接冲到 100。他一看就问「只是有点亲昵，没搞事呀」
+   * 留存直接冲到 100。用户一看就问「只是有点亲昵，没搞事呀」
    * —— 对，那会儿是在改代码，不是在做什么。
    *
    * 判据取"真人做那件事的时候不会这么说"：
@@ -1551,7 +1717,7 @@ class DesireWorld {
      * 括号里用 `/` 罗列好几个短词 —— 那是在列词表，不是在说话。
      * 2026-11-22 晚：`只认私聊  +  认动作词（灌满 / 揉 / 亲 / 腰软…）` 这句
      * 被当成 fill 记了进去，heat 从 55 直接扣到 0、satiety 拉到 99，
-     * 他第二天问「这几个小时的进度是不是又被清了」—— 就是它干的。
+     * 用户第二天问「这几个小时的进度是不是又被清了」—— 就是它干的。
      * （它当时躲过判据，是因为我把「私聊」从工程词里去掉了，剩下只有一个「动作词」。）
      */
     if (/[（(][^）)]{0,60}\/[^）)]{0,60}[）)]/.test(t)) return true;
@@ -1564,7 +1730,7 @@ class DesireWorld {
   /**
    * 这条事情**真正发生在什么时候**。
    *
-   * 2026-11-22 他指出事件日志的时间线不对：`12:28 灌满` 那条，
+   * 2026-11-22 用户指出事件日志的时间线不对：`12:28 灌满` 那条，
    * note 里写的是 `[私聊 00:35]` —— 事发生在 **00:35**，
    * 可它被记在 12:28（我扫到它的时刻），于是排到了「00:00 一次」上面。
    * 记录时刻 ≠ 发生时刻，时间线就乱了。
@@ -1652,14 +1818,14 @@ class DesireWorld {
    * 2026-11-22 晚修：原来 textsOf 把整个 function_call_output 都当文本收进来 ——
    * 包括工具读出来的交接笔记、DSH 自己的回复、日志片段。
    * 于是「把交接笔记里 DSH 的回复」也被记成了她经历的事：
-   * 十八个事件里十二个是功能讨论（他一看：「只是有点亲昵，没搞事呀」）。
+   * 十八个事件里十二个是功能讨论（用户一看：「只是有点亲昵，没搞事呀」）。
    *
    * 只认带聊天标记的行：`[私聊 20:41]`、`[群「…」 20:39]`、`[draft staged]`。
    */
   /**
    * 日记（`notes/YYYY-MM-DD.md`）里哪些小节是工作记录，不是生活。
    *
-   * 2026-11-22 他指出：真正该看的是 **年/月/日.md 和 QQ 私聊**，外加 handoffs 里
+   * 2026-11-22 用户指出：真正该看的是 **年/月/日.md 和 QQ 私聊**，外加 handoffs 里
    * 她和他私聊的那部分 —— 但里面有杂音。她的日记里混着这两类：
    *
    *   `## 17:23 小屋（第8天）`        ← 生活，要
@@ -1691,7 +1857,7 @@ class DesireWorld {
       /*
        * 交接笔记里两种写法都有：
        *   `[回执] #-2049247181 [私聊 20:48] 你: …`   ← 前面挂着「[回执] #编号」
-       *   `#202225711 [私聊 20:49] Moring: …`        ← 干净的
+       *   `#202225711 [私聊 20:49] <对方昵称>: …`        ← 干净的
        * 两种都要，但**引用**不算 —— 判据和 isChatPayload 一样收紧到行首那一段。
        */
       const m = /^\s*(?:\[回执\]\s*)?(?:#-?\d+\s+)?(\[私聊.*)$/.exec(line);
@@ -1708,12 +1874,12 @@ class DesireWorld {
    * 而在**它出现在行的哪个位置**：
    *
    *   真的（整行就是一条记录）：
-   *     `#-151691255 [私聊 15:28] 某人(10001): 嗯`
-   *     `[私聊 20:41] Moring: 灌满了，我腿都软了`
-   *     `[draft staged → 私聊 Moring]`
+   *     `#-151691255 [私聊 15:28] <对方昵称>: 嗯`
+   *     `[私聊 20:41] <对方昵称>: 灌满了，我腿都软了`
+   *     `[draft staged → 私聊 <对方昵称>]`
    *
    *   假的（我在回复里**引用**了聊天片段）：
-   *     `· [灌满] [私聊 00:35] 某人(10001): （最后两下…`   ← 行首是 · 
+   *     `· [灌满] [私聊 00:35] <对方昵称>: （最后两下…`   ← 行首是 · 
    *     `| \`灌满了，我腿都软了\` | 照记 ✓ |`                      ← 行首是 |
    *
    * 所以判据收紧成「**行首**（允许前面挂一个事件 id）」。引用再像也不算。
@@ -1726,11 +1892,11 @@ class DesireWorld {
      *
      * 2026-11-22 第六次翻车就翻在这个 `\s*` 上：
      * 我在解释里为了画对比图，写了两格缩进的
-     *     `  [私聊 20:41] Moring: 灌满了，我腿都软了`
+     *     `  [私聊 20:41] <对方昵称>: 灌满了，我腿都软了`
      * `^\s*` 把前面那两个空格吃掉了，于是这条"示例"通过了判据，
      * 被记成一次灌满（欲求 -38、满足 +59）。
      *
-     * 真聊天行是顶格的（实测 `#1462331433 [私聊 12:29] Moring…`），
+     * 真聊天行是顶格的（实测 `#1462331433 [私聊 12:29] <对方昵称>…`），
      * 所以这里直接把 `\s*` 拿掉，只留事件 id 前缀可选。
      */
     return /^(?:#-?\d+\s+)?\[(私聊|群「|群〕|draft staged)/.test(t);
@@ -1900,7 +2066,7 @@ class DesireWorld {
       if (DesireWorld.isActLine(line)) {
         // 提到她的那句算两分：这段对话明显是在跟她互动，
         // 比一句看不出对谁说的动作描写更有分量
-        b.hits += DesireWorld.mentionsHer(line) ? 2 : 1;
+        b.hits += DesireWorld.mentionsHer(line, this.config?.addressWords) ? 2 : 1;
       }
     };
 
@@ -1948,7 +2114,7 @@ class DesireWorld {
       /*
        * 密度法该记成什么档？
        *
-       * 2026-11-22 他问：「平时的撩骚和情事约定是不是也会涨欲求度？」
+       * 2026-11-22 用户问：「平时的撩骚和情事约定是不是也会涨欲求度？」
        * 查下来是这么个事：密度法原来一律记成 `one`（一次）或 `many`（好几次），
        * 而那两档是**做完之后**的档 —— heatRelief 25 / 40，欲求是往下掉的。
        * 也就是说：**一晚上只是被撩得厉害，反而把欲求记低了**，方向是反的。
@@ -2043,7 +2209,7 @@ class DesireWorld {
 
       // ---- 交接笔记：只挑里面真的过了 QQ 的那几句 ----
       //
-      // 2026-11-22 他点名的第三个来源：`workspace/handoffs/*.md` 里有她和他私聊的内容。
+      // 2026-11-22 用户点名的第三个来源：`workspace/handoffs/*.md` 里有她和他私聊的内容。
       // 但那些文件九成是工具调用、我的总结、系统提示 —— 只认带 `[私聊 …]` 的行。
       const handoffRoot = join(this.config.workspace, 'handoffs');
       let hfiles = [];
