@@ -398,7 +398,7 @@ class DesireWorld {
       const item = rec?.item ?? {};
       const blob = JSON.stringify(item);
       const isHis =
-        blob.includes('Moring(2050752315)') ||
+        blob.includes('某人(10001)') ||
         (item.type === 'message' && item.role === 'user');
       if (isHis && (last === null || t > last)) last = t;
     }
@@ -532,7 +532,15 @@ class DesireWorld {
 
     if (wake !== null) {
       if (now < wake) {
-        // 还睡着：三个量都停，lastTickAt 跟着走
+        // 还睡着：heat / satiety 停（心情跟着清醒走），lastTickAt 跟着走
+        // retention 是生理吸收，睡着也继续 —— 2026-11-29 改。
+        {
+          const sleepStart = Date.parse(st.lastTickAt || nowIso());
+          const sleepHours = Math.max(0, (now - sleepStart) / 3600000);
+          if (sleepHours > 0) {
+            st.retention = clamp(st.retention - (cfg.absorbPerHour || 0) * sleepHours);
+          }
+        }
         st.lastTickAt = nowIso();
         this.write(st);
         return st;
@@ -1700,12 +1708,12 @@ class DesireWorld {
    * 而在**它出现在行的哪个位置**：
    *
    *   真的（整行就是一条记录）：
-   *     `#-151691255 [私聊 15:28] Moring(2050752315): 嗯`
+   *     `#-151691255 [私聊 15:28] 某人(10001): 嗯`
    *     `[私聊 20:41] Moring: 灌满了，我腿都软了`
    *     `[draft staged → 私聊 Moring]`
    *
    *   假的（我在回复里**引用**了聊天片段）：
-   *     `· [灌满] [私聊 00:35] Moring(2050752315): （最后两下…`   ← 行首是 · 
+   *     `· [灌满] [私聊 00:35] 某人(10001): （最后两下…`   ← 行首是 · 
    *     `| \`灌满了，我腿都软了\` | 照记 ✓ |`                      ← 行首是 |
    *
    * 所以判据收紧成「**行首**（允许前面挂一个事件 id）」。引用再像也不算。
