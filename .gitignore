@@ -28,3 +28,6 @@ Thumbs.db
 # 临时
 *.tmp
 _tmp_*
+
+# 发布产物（放 release，不进仓库）
+*.zip
