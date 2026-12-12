@@ -91,6 +91,14 @@ const KINDS = {
   solo: { zh: '自己解决', heatRelief: 22, satGain: 18, retention: 0, intensity: 2 },
   // 留存 2026-11-23 用户从 28 调到 32（吸收 4/时，正好 8 小时退干净）
   fill: { zh: '灌满', heatRelief: 55, satGain: 60, retention: 32, intensity: 5 },
+  /**
+   * 2026-12-12：她自己和璨璨在一起的那一档。
+   *
+   * 和 `fill` 平行的一条路，但**不留东西**——那个语义只属于他，
+   * 她跟璨璨之间发生的事不该把留存加上去。
+   * 所以数字抄 `fill` 的降温和满足，retention 给 0。
+   */
+  'girls-high': { zh: '女女高潮', heatRelief: 45, satGain: 40, retention: 0, intensity: 4 },
 };
 
 /**
@@ -150,7 +158,7 @@ const DEFAULTS = {
   /** 每小时满足度衰减 */
   satietyDecayPerHour: 10,
   /** 她在这段对话里怎么被叫（本机默认）。 */
-  addressWords: ['小鲸鱼', '鲸鱼娘', '大肥鱼', '小肥鱼'],
+  addressWords: ['妹妹', '小鲸鱼', '鲸鱼娘', '大肥鱼', '小肥鱼'],
   /** 使用者平时怎么被叫（本机默认）。 */
   userWords: [],
   /** 每小时留存吸收 */
@@ -291,6 +299,10 @@ class DesireWorld {
           : DEFAULTS.userWords,
       absorbPerHour: num(raw.absorbPerHour, DEFAULTS.absorbPerHour, 0, 100),
       overflowAt: num(raw.overflowAt, DEFAULTS.overflowAt, 10, 100),
+      // 2026-12-12：自动扫描要跳过的档位。她自己记的那几档放进来，扫描就别再记第二遍。
+      scanSkipKinds: Array.isArray(raw.scanSkipKinds)
+        ? raw.scanSkipKinds.map((k) => String(k)).filter(Boolean)
+        : [],
       maxEvents: num(raw.maxEvents, DEFAULTS.maxEvents, 20, 2000),
       workspace: str(raw.workspace, DEFAULTS.workspace),
       chatLog: str(raw.chatLog, DEFAULTS.chatLog),
@@ -410,7 +422,7 @@ class DesireWorld {
       const item = rec?.item ?? {};
       const blob = JSON.stringify(item);
       const isHis =
-        blob.includes('<对方昵称>') ||
+        blob.includes('<对方昵称>(<QQ号>)') ||
         (item.type === 'message' && item.role === 'user');
       if (isHis && (last === null || t > last)) last = t;
     }
@@ -1627,8 +1639,8 @@ class DesireWorld {
    * 「在说画面」不等于「正在发生」。
    *
    * 2026-11-23 早上用户指着事件日志问：
-   *   08:54「角色被用户灌满了」                    ← 真的发生了（-55/+60）
-   *   08:59「用户不想看角色被灌满，下面也在外流、浸湿床单的样子……如果角色觉得不妥」
+   *   08:54「妹妹被用户灌满了」                    ← 真的发生了（-55/+60）
+   *   08:59「用户不想看妹妹被灌满，下面也在外流、浸湿床单的样子……如果妹妹觉得不妥」
    *                                                 ← 他在说想要的画面，没发生
    * 两条都撞上 `灌满` 这个严格词，被记成同一件事。
    *
@@ -1657,10 +1669,10 @@ class DesireWorld {
   /**
    * 她在这段对话里怎么被叫。
    *
-   * 「角色」是他平时最常喊的（2026-11-22 角色提的），别只认「角色」。
-   * 私聊里这些基本都指她；群里不靠称呼判断（有心人也叫角色，所以群里干脆整条跳过）。
+   * 「妹妹」是用户平时最常喊的（2026-11-22 角色提的），别只认一种叫法。
+   * 私聊里这些基本都指她；群里不靠称呼判断（有心人也叫妹妹，所以群里干脆整条跳过）。
    */
-  static ADDRESS_WORDS = /(角色|角色|小鲸鱼|鲸鱼娘|大肥鱼|小肥鱼)/;
+  static ADDRESS_WORDS = /(妹妹|小鲸鱼|鲸鱼娘|大肥鱼|小肥鱼)/;
 
   /** 这一行有没有提到她。密度法用它加权。 */
   static mentionsHer(line, words) {
@@ -1874,12 +1886,12 @@ class DesireWorld {
    * 而在**它出现在行的哪个位置**：
    *
    *   真的（整行就是一条记录）：
-   *     `#-151691255 [私聊 15:28] <对方昵称>: 嗯`
+   *     `#-151691255 [私聊 15:28] <对方昵称>(<QQ号>): 嗯`
    *     `[私聊 20:41] <对方昵称>: 灌满了，我腿都软了`
    *     `[draft staged → 私聊 <对方昵称>]`
    *
    *   假的（我在回复里**引用**了聊天片段）：
-   *     `· [灌满] [私聊 00:35] <对方昵称>: （最后两下…`   ← 行首是 · 
+   *     `· [灌满] [私聊 00:35] <对方昵称>(<QQ号>): （最后两下…`   ← 行首是 · 
    *     `| \`灌满了，我腿都软了\` | 照记 ✓ |`                      ← 行首是 |
    *
    * 所以判据收紧成「**行首**（允许前面挂一个事件 id）」。引用再像也不算。
@@ -2267,11 +2279,20 @@ class DesireWorld {
       }
     }
 
+    // 2026-12-12 角色：有些档她自己会记，扫描再记一遍就是重复（12-12 那天 12:04 自己记的
+    // 「灌满」，13:28 被扫描又认了一遍）。扫描是兜底，不该跟她的记录抢。
+    // 配在 config.worlds.desire.scanSkipKinds，默认空数组 = 全扫。
+    const skipKinds = this.config.scanSkipKinds || [];
+    if (skipKinds.length) {
+      for (let i = hits.length - 1; i >= 0; i--) {
+        if (skipKinds.includes(hits[i].kind)) hits.splice(i, 1);
+      }
+    }
+
     if (!hits.length) {
       const where = source === 'chat' ? '聊天记录' : source === 'notes' ? '笔记' : '笔记和聊天记录';
       return `翻了最近 ${days} 天的${where}，没认出来什么明确的。`;
     }
-
     if (dryRun) {
       const uniq = [];
       const seen = new Set();

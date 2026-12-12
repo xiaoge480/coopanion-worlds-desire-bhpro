@@ -28,9 +28,10 @@
               "edge",
               "one",
               "many",
-              "fill"
+              "fill",
+              "girls-high"
             ],
-            "description": "哪一档：tease 被撩 / edge 弄到边缘 / one 一次 / many 好几次 / fill 灌满"
+            "description": "哪一档：tease 被撩 / edge 弄到边缘 / one 一次 / many 好几次 / fill 灌满 / girls-high 女女高潮"
           },
           "note": {
             "type": "string",

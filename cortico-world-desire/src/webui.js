@@ -25,7 +25,7 @@ const C = {
 /*
  * 面板上「手动补记」那排。
  *
- * 2026-11-22 他问：「一次、好几次是啥意思」——
+ * 2026-11-22 用户问：「一次、好几次是啥意思」——
  * 原来前两个用**次数**说话（一次／好几次），最后一个用**结果**说话（灌满），
  * 两种语言混在一排，读起来当然别扭。
  * 现在统一成说结果：被撩 → 边缘 → 到了 → 连着到了 → 灌满，
@@ -37,6 +37,7 @@ const KINDS = [
   { id: 'one', zh: '到了' },
   { id: 'many', zh: '连着到了' },
   { id: 'fill', zh: '灌满' },
+  { id: 'girls-high', zh: '女女高潮' },
   { id: 'solo', zh: '自己解决' },
 ];
 
@@ -444,20 +445,21 @@ const desirePanel = {
     );
 
     /*
-     * 2026-11-22 他问「为什么灌满如此与众不同」——
+     * 2026-11-22 用户问「为什么灌满如此与众不同」——
      * 原来只给 fill 单独上了粉底粉边（想强调它是唯一加留存的那档），
      * 结果看着像「已经选中了」或者「它跟别的不是一类」。
      *
      * 手动补记这排按钮是平级的操作入口，不该有主次。全部统一。
      * 顺便把 minWidth 收小，让六个排一行（原来 66px 挤得最后一个换行）。
      */
-    const btns = el('div', { display: 'flex', gap: '5px', flexWrap: 'wrap' });
+    // 2026-12-12：现在七档，一行塞不下了。改成 4 列网格，排 4 + 3 两排，
+    // 每格等宽，看着齐；以后再加档也只是多长一排。
+    const btns = el('div', { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' });
     for (const k of KINDS) {
       const b = el(
         'button',
         {
-          flex: '1',
-          minWidth: '56px',
+          minWidth: '0',
           padding: '8px 0',
           fontSize: '12px',
           color: C.text,
@@ -548,7 +550,7 @@ const desirePanel = {
       display: 'none',
     });
     viewAbout.innerHTML =
-      // 2026-11-22 他问「不是四个量吗，怎么只有三格」——
+      // 2026-11-22 用户问「不是四个量吗，怎么只有三格」——
       // 原来标题写「四条量」，可敏感是个**倍数**、不占格子，读起来像少了一个。
       // 改成把「三个数 + 一个倍数」分开说。
       `<div style="color:${C.text};font-size:13px;margin-bottom:8px">三个数在走，外加一个倍数</div>` +
@@ -650,7 +652,7 @@ const desirePanel = {
       legend.append(row);
       return { row, band: b };
     });
-    // 2026-11-22 他圈出来说「这段应该指向下面那个欲求度」——
+    // 2026-11-22 用户圈出来说「这段应该指向下面那个欲求度」——
     // 对，图例是给**欲求**用的，原来却 append 在 retCard（留存）上，
     // 于是夹在留存和欲求之间，看着像在解释留存。留到 heatCard 里再挂。
 
@@ -844,7 +846,7 @@ const desirePanel = {
       /*
        * 这排区间图例 2026-11-22 从「留存」卡片搬到了「欲求」卡片，
        * 但判断依据忘了跟着换 —— 原来用 s.retention，留存是 0 就永远高亮「平静」那一行，
-       * 欲求 81 明明落在「难受」却框着「平静」。他截图指出来的就是这个。
+       * 欲求 81 明明落在「难受」却框着「平静」。用户截图指出来的就是这个。
        */
       for (const { row, band } of legendRows) {
         const on = s.heat >= band.from && s.heat < band.to;
@@ -886,7 +888,7 @@ const desirePanel = {
       } else if (toy.pingedAt != null) {
         /*
          * 查过，但上次太久（>15 分钟）→ 现在是「不知道在不在」。
-         * 2026-11-24 他指出：原来这里和「没装」共用灰色，看着像没插设备。
+         * 2026-11-24 用户指出：原来这里和「没装」共用灰色，看着像没插设备。
          * 实际上设备是记着的、只是关机连不上——这种「不知道」该是黄色，不是灰。
          */
         toyDot.style.background = C.gold;
