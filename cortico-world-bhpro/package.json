@@ -1,6 +1,6 @@
 {
   "name": "cortico-world-bhpro",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "type": "module",
   "description": "Cortico World: 控制 外设 蓝牙设备（模式 / 强度 / 停止），不需要手机 App。",
   "license": "MIT",
