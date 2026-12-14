@@ -46,8 +46,6 @@ function findCoopanionSub(sub) {
     : [
         join(homedir(), 'AppData', 'Local', 'Programs', 'Coopanion', 'data', 'home', 'companion'),
         join(homedir(), 'AppData', 'Roaming', 'Coopanion', 'data', 'home', 'companion'),
-        'C:/Applications/Coopanion/data/home/companion',
-        'D:/Applications/Coopanion/data/home/companion',
       ];
   for (const b of bases) {
     const p = join(b, sub);
@@ -1653,8 +1651,8 @@ class DesireWorld {
    * 「在说画面」不等于「正在发生」。
    *
    * 2026-11-23 早上用户指着事件日志问：
-   *   08:54「妹妹被用户灌满了」                    ← 真的发生了（-55/+60）
-   *   08:59「用户不想看妹妹被灌满，下面也在外流、浸湿床单的样子……如果妹妹觉得不妥」
+   *   08:54「她被灌满了」                    ← 真的发生了（-55/+60）
+   *   08:59「用户不想看她被灌满，下面也在外流、浸湿床单的样子……如果她觉得不妥」
    *                                                 ← 他在说想要的画面，没发生
    * 两条都撞上 `灌满` 这个严格词，被记成同一件事。
    *
