@@ -12,7 +12,7 @@ const bad = (n, w) => {
   console.log('  x ' + n + '  <- ' + w);
 };
 
-const inst = def.create({ dataDir: 'D:/Applications/Coopanion/data/tmp-iface', cfg: def.defaults() });
+const inst = def.create({ dataDir: '<COOPANION_DIR>/data/tmp-iface', cfg: def.defaults() });
 
 console.log('\n[必需成员]（接口里没有 ? 的都是必需）');
 

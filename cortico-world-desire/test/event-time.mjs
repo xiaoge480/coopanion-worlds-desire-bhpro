@@ -45,7 +45,7 @@ console.log('\n[4] 真实事件顺序（倒序，新的在上）');
 
 const st = JSON.parse(
   (await import('node:fs')).readFileSync(
-    'D:/Applications/Coopanion/data/home/companion/data/worlds/desire/state.json',
+    '<COOPANION_DIR>/data/home/companion/data/worlds/desire/state.json',
     'utf-8',
   ),
 );

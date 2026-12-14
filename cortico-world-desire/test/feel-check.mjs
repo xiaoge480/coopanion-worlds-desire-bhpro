@@ -11,7 +11,7 @@ const bad = (n, w) => {
   console.log('  x ' + n + '  <- ' + w);
 };
 
-const inst = def.create({ dataDir: 'D:/Applications/Coopanion/data/tmp-feel', cfg: def.defaults() });
+const inst = def.create({ dataDir: '<COOPANION_DIR>/data/tmp-feel', cfg: def.defaults() });
 
 console.log('\n[1] 面板真的能调到数（走 webUi() 上的 invoke）');
 

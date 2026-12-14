@@ -65,7 +65,7 @@ after.satiety > before.satiety ? ok(`满足 ${before.satiety} → ${after.satiet
 
 console.log('\n[5] 本子本身没被插件碰过');
 
-const md = readFileSync('D:/Applications/Coopanion/data/home/companion/workspace/notes/一个人的时候.md', 'utf-8');
+const md = readFileSync('<COOPANION_DIR>/data/home/companion/workspace/notes/一个人的时候.md', 'utf-8');
 md.includes('不编故事') ? ok('那本子的规矩还在（不编故事）') : bad('内容变了', '');
 /*
  * 这条原来检测 `solo` 这个词，结果 2026-11-22 22:10 她自己写了一条

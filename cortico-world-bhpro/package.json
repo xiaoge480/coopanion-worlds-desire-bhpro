@@ -2,7 +2,7 @@
   "name": "cortico-world-bhpro",
   "version": "0.1.5",
   "type": "module",
-  "description": "Cortico World: 控制 TF-BHPRO 蓝牙设备（模式 / 强度 / 停止），不需要手机 App。",
+  "description": "Cortico World: 控制 外设 蓝牙设备（模式 / 强度 / 停止），不需要手机 App。",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -15,7 +15,7 @@
   "cortico": {
     "kind": "world",
     "api": 6,
-    "displayName": "外设（TF-BHPRO）",
+    "displayName": "外设（外设）",
     "describe": "describe.json",
     "webUiClient": "src/webui-v2.js"
   },

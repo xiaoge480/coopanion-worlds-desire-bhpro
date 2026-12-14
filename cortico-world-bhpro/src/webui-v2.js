@@ -1,12 +1,12 @@
 /**
- * Coopanion WebUI 面板：显示 TF-BHPRO 的配置与设备状态，并提供扫描按钮。
+ * Coopanion WebUI 面板：显示 外设 的配置与设备状态，并提供扫描按钮。
  *
  * 导出的形状必须和 cortico-world-fatfish 那个一致：{ panels: { <面板id>: 组件 } }
  * 组件是一根 function，收 ctx，用 ctx.ui 造元素、ctx.invoke 调 core 侧方法。
  */
 
 const TEXT = {
-  title: '外设（TF-BHPRO）· v2',
+  title: '外设（外设）· v2',
   desc: '这台机器上装了 bleak 的 python，以及蓝牙设备的地址。没设备时也能看，只是调不动。',
   python: 'python',
   script: '控制脚本',

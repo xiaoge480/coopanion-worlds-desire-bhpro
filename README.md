@@ -5,7 +5,7 @@
 | 扩展 | 干什么 |
 |---|---|
 | [`cortico-world-desire`](cortico-world-desire/) | **欲求档案**。按时间流逝和她自己的经历累计欲求 / 满足 / 留存 / 敏感度，给一块面板，也给她几个能读懂、能改数的工具 |
-| [`cortico-world-bhpro`](cortico-world-bhpro/) | **外设**。控制 TF-BHPRO 蓝牙设备（花样 / 强度 / 停止），不用手机 App |
+| [`cortico-world-bhpro`](cortico-world-bhpro/) | **外设**。控制 外设 蓝牙设备（花样 / 强度 / 停止），不用手机 App |
 
 两个可以单独装，也可以一起装——一起装的时候外设的运行状态会喂给欲求档案（「她在带」那张卡）。
 

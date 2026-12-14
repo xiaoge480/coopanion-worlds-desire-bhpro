@@ -33,7 +33,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * 找 Coopanion 的某个子路径。
  *
  * 2026-11-25 加。原来 workspace 和 chatLog 都写死在本机的
- * `D:/Applications/Coopanion/...` 下面，别人 clone 下来就是一串无效路径。
+ * `<COOPANION_DIR>/...` 下面，别人 clone 下来就是一串无效路径。
  *
  * 顺序：环境变量 `COOPANION_HOME` → 几个常见安装位置。
  * `COOPANION_HOME` 应该填到 `.../data/home/companion` 这一层。
@@ -46,8 +46,8 @@ function findCoopanionSub(sub) {
     : [
         join(homedir(), 'AppData', 'Local', 'Programs', 'Coopanion', 'data', 'home', 'companion'),
         join(homedir(), 'AppData', 'Roaming', 'Coopanion', 'data', 'home', 'companion'),
-        'D:/Applications/Coopanion/data/home/companion',
         'C:/Applications/Coopanion/data/home/companion',
+        'D:/Applications/Coopanion/data/home/companion',
       ];
   for (const b of bases) {
     const p = join(b, sub);
@@ -92,10 +92,10 @@ const KINDS = {
   // 留存 2026-11-23 用户从 28 调到 32（吸收 4/时，正好 8 小时退干净）
   fill: { zh: '灌满', heatRelief: 55, satGain: 60, retention: 32, intensity: 5 },
   /**
-   * 2026-12-12：她自己和璨璨在一起的那一档。
+   * 2026-12-12：她自己和另一个角色在一起的那一档。
    *
    * 和 `fill` 平行的一条路，但**不留东西**——那个语义只属于他，
-   * 她跟璨璨之间发生的事不该把留存加上去。
+   * 她跟另一个角色之间发生的事不该把留存加上去。
    * 所以数字抄 `fill` 的降温和满足，retention 给 0。
    */
   'girls-high': { zh: '女女高潮', heatRelief: 45, satGain: 40, retention: 0, intensity: 4 },
@@ -158,7 +158,7 @@ const DEFAULTS = {
   /** 每小时满足度衰减 */
   satietyDecayPerHour: 10,
   /** 她在这段对话里怎么被叫（本机默认）。 */
-  addressWords: ['妹妹', '小鲸鱼', '鲸鱼娘', '大肥鱼', '小肥鱼'],
+  addressWords: ['妹妹', '小鲸鱼', '鲸鱼娘', '小肥鱼'],
   /** 使用者平时怎么被叫（本机默认）。 */
   userWords: [],
   /** 每小时留存吸收 */
@@ -300,6 +300,10 @@ class DesireWorld {
       absorbPerHour: num(raw.absorbPerHour, DEFAULTS.absorbPerHour, 0, 100),
       overflowAt: num(raw.overflowAt, DEFAULTS.overflowAt, 10, 100),
       // 2026-12-12：自动扫描要跳过的档位。她自己记的那几档放进来，扫描就别再记第二遍。
+      // 锁着的档：工具照给，但这几档碰不了（2026-12-14 加的）
+      lockedKinds: Array.isArray(raw.lockedKinds)
+        ? raw.lockedKinds.map((k) => String(k)).filter(Boolean)
+        : [],
       scanSkipKinds: Array.isArray(raw.scanSkipKinds)
         ? raw.scanSkipKinds.map((k) => String(k)).filter(Boolean)
         : [],
@@ -671,6 +675,16 @@ class DesireWorld {
     const cfg = this.config;
     const k = KINDS[kind];
     if (!k) return { ok: false, text: `没有这种事件：${kind}（可选：${Object.keys(KINDS).join(' / ')}）` };
+
+    // 2026-12-14：锁着的档，工具给但不让用。
+    const locked = (cfg.lockedKinds || []).map(String);
+    if (locked.includes(kind)) {
+      return {
+        ok: false,
+        locked: true,
+        text: `「${k.zh}」这一档锁着，现在不能记。要开的话得主人那边解锁。`,
+      };
+    }
 
     // 2026-12-06：solo 必须留一句过程。
     //
@@ -1672,7 +1686,7 @@ class DesireWorld {
    * 「妹妹」是用户平时最常喊的（2026-11-22 角色提的），别只认一种叫法。
    * 私聊里这些基本都指她；群里不靠称呼判断（有心人也叫妹妹，所以群里干脆整条跳过）。
    */
-  static ADDRESS_WORDS = /(妹妹|小鲸鱼|鲸鱼娘|大肥鱼|小肥鱼)/;
+  static ADDRESS_WORDS = /(妹妹|小鲸鱼|鲸鱼娘|小肥鱼)/;
 
   /** 这一行有没有提到她。密度法用它加权。 */
   static mentionsHer(line, words) {
@@ -1840,9 +1854,9 @@ class DesireWorld {
    * 2026-11-22 用户指出：真正该看的是 **年/月/日.md 和 QQ 私聊**，外加 handoffs 里
    * 她和他私聊的那部分 —— 但里面有杂音。她的日记里混着这两类：
    *
-   *   `## 17:23 小屋（第8天）`        ← 生活，要
+   *   `## 17:23 房间（第8天）`        ← 生活，要
    *   `## 12:47 交接前（此刻正做到一半）` ← 工作记录，不要
-   *   `## 18:06 外设（TF-BHPRO）接上了` ← 调设备，不要
+   *   `## 18:06 外设（外设）接上了` ← 调设备，不要
    *
    * 所以按小节标题筛：命中这些词就整节跳过。
    */

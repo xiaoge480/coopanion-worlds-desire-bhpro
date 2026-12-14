@@ -11,7 +11,7 @@ const bad = (n, w) => {
   console.log('  x ' + n + '  <- ' + w);
 };
 
-const inst = def.create({ dataDir: 'D:/Applications/Coopanion/data/tmp-invoke', cfg: def.defaults() });
+const inst = def.create({ dataDir: '<COOPANION_DIR>/data/tmp-invoke', cfg: def.defaults() });
 
 console.log('\n[1] 面板声明里必须有 getMethods');
 

@@ -2,7 +2,7 @@
   "tools": [
     {
       "name": "toy_set",
-      "description": "设定 TF-BHPRO 设备的模式与强度。模式 1-4 是四种不同的震动花样，强度 0-15。只给模式就只换花样，强度会保持上一次的值。",
+      "description": "设定 外设 设备的模式与强度。模式 1-4 是四种不同的震动花样，强度 0-15。只给模式就只换花样，强度会保持上一次的值。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -30,7 +30,7 @@
     },
     {
       "name": "toy_stop",
-      "description": "立刻停止 TF-BHPRO 设备的震动。",
+      "description": "立刻停止 外设 设备的震动。",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -45,7 +45,7 @@
     },
     {
       "name": "toy_scan",
-      "description": "扫一遍附近的蓝牙设备，找出名字像 TF-BHPRO / BHPRO / 春风 的那个，把它记下来（之后各工具就用这个地址）。设备刚开机、或者换了地方，可以先扫一次。扫一次约 10 秒。",
+      "description": "扫一遍附近的蓝牙设备，找出名字像 外设 / BHPRO / 春风 的那个，把它记下来（之后各工具就用这个地址）。设备刚开机、或者换了地方，可以先扫一次。扫一次约 10 秒。",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -60,7 +60,7 @@
     },
     {
       "name": "toy_status",
-      "description": "查 TF-BHPRO 设备现在的状态：有没有找到设备、地址是什么、上一次下发的模式与强度。不会让设备震动。",
+      "description": "查 外设 设备现在的状态：有没有找到设备、地址是什么、上一次下发的模式与强度。不会让设备震动。",
       "parameters": {
         "type": "object",
         "properties": {}

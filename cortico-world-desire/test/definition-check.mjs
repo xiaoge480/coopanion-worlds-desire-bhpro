@@ -33,7 +33,7 @@ withHandler.length === 0 ? ok('声明里没有混进 handler（宿主不需要�
 
 console.log('\n[3] create() 造出来的实例');
 
-const inst = def.create({ dataDir: 'D:/Applications/Coopanion/data/tmp-desire-loadcheck', cfg: d1 });
+const inst = def.create({ dataDir: '<COOPANION_DIR>/data/tmp-desire-loadcheck', cfg: d1 });
 inst.id === 'desire' ? ok('实例 id = desire') : bad('实例 id 不对', inst.id);
 typeof inst.start === 'function' ? ok('有 start()') : bad('没有 start', '');
 typeof inst.tools === 'function' ? ok('有 tools()') : bad('没有 tools', '');

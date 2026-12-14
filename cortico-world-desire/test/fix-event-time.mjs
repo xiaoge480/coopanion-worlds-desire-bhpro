@@ -7,7 +7,7 @@
  */
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 
-const STATE = 'D:/Applications/Coopanion/data/home/companion/data/worlds/desire/state.json';
+const STATE = '<COOPANION_DIR>/data/home/companion/data/worlds/desire/state.json';
 const dry = process.argv[2] === 'dryRun';
 
 const mod = await import('file:///C:/Users/User/.dsh/cortico-world-desire/src/index.js');

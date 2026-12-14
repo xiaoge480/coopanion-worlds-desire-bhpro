@@ -10,10 +10,10 @@ import { DesireWorld } from 'file:///C:/Users/User/.dsh/cortico-world-desire/src
 const dry = process.argv[2] === 'dryRun';
 
 const w = new DesireWorld({
-  dataDir: 'D:/Applications/Coopanion/data/home/companion/data',
+  dataDir: '<COOPANION_DIR>/data/home/companion/data',
   cfg: {
-    workspace: 'D:/Applications/Coopanion/data/home/companion/workspace',
-    chatLog: 'D:/Applications/Coopanion/data/home/companion/data/session-main.jsonl',
+    workspace: '<COOPANION_DIR>/data/home/companion/workspace',
+    chatLog: '<COOPANION_DIR>/data/home/companion/data/session-main.jsonl',
   },
 });
 

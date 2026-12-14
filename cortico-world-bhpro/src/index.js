@@ -35,7 +35,7 @@ export const BHPRO_DEFAULTS = {
 /** 设置页照着这个生成输入框。改完保存即生效。 */
 const CONFIG_SCHEMA = {
   type: 'object',
-  title: '外设（TF-BHPRO）',
+  title: '外设（外设）',
   description:
     '蓝牙设备控制。pythonPath 要指向装过 bleak 的解释器；address 留空就自动扫（找到后会缓存）。改完保存即生效。',
   properties: {
@@ -54,7 +54,7 @@ const CONFIG_SCHEMA = {
     'worlds.bhpro.address': {
       type: 'string',
       title: '设备地址',
-      description: '留空 = 自动扫（按名字找 TF-BHPRO / BHPRO / 春风）。知道 MAC 就直接填，省一次扫描',
+      description: '留空 = 自动扫（按名字找 外设 / BHPRO / 春风）。知道 MAC 就直接填，省一次扫描',
     },
     'worlds.bhpro.mock': {
       type: 'boolean',
@@ -402,7 +402,7 @@ class BhproWorld {
       {
         name: 'toy_set',
         description:
-          '设定 TF-BHPRO 设备的模式与强度。模式 1-4 是四种不同的震动花样，强度 0-15。只给模式就只换花样，强度会保持上一次的值。',
+          '设定 外设 设备的模式与强度。模式 1-4 是四种不同的震动花样，强度 0-15。只给模式就只换花样，强度会保持上一次的值。',
         parameters: {
           type: 'object',
           properties: {
@@ -438,7 +438,7 @@ class BhproWorld {
       },
       {
         name: 'toy_stop',
-        description: '立刻停止 TF-BHPRO 设备的震动。正在 toy_pulse 一下一下的时候，这个也会立刻把它打断。',
+        description: '立刻停止 外设 设备的震动。正在 toy_pulse 一下一下的时候，这个也会立刻把它打断。',
         parameters: { type: 'object', properties: {} },
         tags: ['write'],
         handler: async () => {
@@ -472,7 +472,7 @@ class BhproWorld {
       {
         name: 'toy_scan',
         description:
-          '扫一遍附近的蓝牙设备，找出名字像 TF-BHPRO / BHPRO / 春风 的那个，把它记下来（之后各工具就用这个地址）。设备刚开机、或者换了地方，可以先扫一次。扫一次约 10 秒。',
+          '扫一遍附近的蓝牙设备，找出名字像 外设 / BHPRO / 春风 的那个，把它记下来（之后各工具就用这个地址）。设备刚开机、或者换了地方，可以先扫一次。扫一次约 10 秒。',
         parameters: { type: 'object', properties: {} },
         tags: ['read'],
         handler: async () => {
@@ -602,7 +602,7 @@ class BhproWorld {
       {
         name: 'toy_status',
         description:
-          '查 TF-BHPRO 设备现在的状态：有没有找到设备、地址是什么、上一次下发的模式与强度；toy_pulse 正在跑的话，还会告诉你已经来了几下。不会让设备震动。',
+          '查 外设 设备现在的状态：有没有找到设备、地址是什么、上一次下发的模式与强度；toy_pulse 正在跑的话，还会告诉你已经来了几下。不会让设备震动。',
         parameters: { type: 'object', properties: {} },
         tags: ['read'],
         handler: async () => {
@@ -739,7 +739,7 @@ class BhproWorld {
     const addr = cfg.address !== '' ? cfg.address : readCachedAddress();
 
     return {
-      label: '外设（TF-BHPRO）',
+      label: '外设（外设）',
       lamps: [
         pyOk
           ? { label: 'Python', state: 'online', hint: '装了 bleak 的解释器就位' }
@@ -797,7 +797,7 @@ class BhproWorld {
 
 const Bhpro = {
   id: 'bhpro',
-  label: '外设（TF-BHPRO）',
+  label: '外设（外设）',
   defaults: () => ({ ...BHPRO_DEFAULTS }),
   create: (ctx) => new BhproWorld(ctx),
 };

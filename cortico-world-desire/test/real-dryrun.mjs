@@ -10,8 +10,8 @@ const days = Number(process.argv[2]) || 7;
 const w = new DesireWorld({
   dataDir: join(tmpdir(), 'desire-dryrun-' + Date.now()),
   cfg: {
-    workspace: 'D:/Applications/Coopanion/data/home/companion/workspace',
-    chatLog: 'D:/Applications/Coopanion/data/home/companion/data/session-main.jsonl',
+    workspace: '<COOPANION_DIR>/data/home/companion/workspace',
+    chatLog: '<COOPANION_DIR>/data/home/companion/data/session-main.jsonl',
   },
 });
 await w.start({});

@@ -21,8 +21,8 @@ mkdirSync(TMP, { recursive: true });
 const w = new DesireWorld({
   dataDir: TMP,
   cfg: {
-    workspace: 'D:/Applications/Coopanion/data/home/companion/workspace',
-    chatLog: 'D:/Applications/Coopanion/data/home/companion/data/session-main.jsonl',
+    workspace: '<COOPANION_DIR>/data/home/companion/workspace',
+    chatLog: '<COOPANION_DIR>/data/home/companion/data/session-main.jsonl',
   },
 });
 

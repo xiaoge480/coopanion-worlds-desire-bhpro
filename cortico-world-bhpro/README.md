@@ -11,7 +11,7 @@
 >
 > 完整四条见[根 README](../README.md#%EF%B8%8F-使用须知)。
 
-Coopanion（Cortico World）扩展：直接控制 **TF-BHPRO** 蓝牙设备，不需要手机 App。
+Coopanion（Cortico World）扩展：直接控制 **外设** 蓝牙设备，不需要手机 App。
 
 ---
 
@@ -21,7 +21,7 @@ Coopanion（Cortico World）扩展：直接控制 **TF-BHPRO** 蓝牙设备，�
 
 | 设备 | 状态 |
 |---|---|
-| **网易春风 黑洞 Pro**（TF-BHPRO） | ✅ **唯一真机验证过的型号**，花样 1-4、强度 0-15、启停、脉冲全都测过 |
+| **网易春风 黑洞 Pro**（外设） | ✅ **唯一真机验证过的型号**，花样 1-4、强度 0-15、启停、脉冲全都测过 |
 
 **原项目和本仓库的验证都是在它上面做的。** 别的型号能不能用，下面说。
 
@@ -30,7 +30,7 @@ Coopanion（Cortico World）扩展：直接控制 **TF-BHPRO** 蓝牙设备，�
 这个扩展不认型号，**认 BLE 广播名字**。设备能被扫到的时候，名字里含下面任意一个就算匹配：
 
 ```python
-NAME_HINTS = ("TF-BHPRO", "TFBHPRO", "BHPRO", "TF-BH", "春风", "CHUNFENG")
+NAME_HINTS = ("外设", "TFBHPRO", "BHPRO", "TF-BH", "春风", "CHUNFENG")
 ```
 
 （在 `scripts/bt_toyctl.py` 里，加新词直接往这个元组里塞。）
@@ -52,7 +52,7 @@ NAME_HINTS = ("TF-BHPRO", "TFBHPRO", "BHPRO", "TF-BH", "春风", "CHUNFENG")
 
 ### 没验证过的
 
-同一个「春风」系列的其他型号、或者其他品牌号称支持 TF-BHPRO 协议的设备：
+同一个「春风」系列的其他型号、或者其他品牌号称支持 外设 协议的设备：
 
 - **可能能用**——名字和 UUID 对上就试试
 - **但也可能只对一半**——比如花样编号不同、强度范围不是 0-15、或者帧格式差一字节
@@ -296,7 +296,7 @@ pnpm add link:D:/你的路径/cortico-world-bhpro
 ## 设备地址
 
 **默认不用填**：第一次动设备时脚本会扫 8 秒，按名字
-（`TF-BHPRO` / `TFBHPRO` / `BHPRO` / `TF-BH` / `春风` / `CHUNFENG`）找，找到就缓存到 `scripts/toy-device.json`。
+（`外设` / `TFBHPRO` / `BHPRO` / `TF-BH` / `春风` / `CHUNFENG`）找，找到就缓存到 `scripts/toy-device.json`。
 
 想手动指定，二选一：
 

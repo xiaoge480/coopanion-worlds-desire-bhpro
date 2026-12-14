@@ -5,7 +5,7 @@
 import { DesireWorld } from 'file:///C:/Users/User/.dsh/cortico-world-desire/src/index.js';
 
 const w = new DesireWorld({
-  dataDir: 'D:/Applications/Coopanion/data/home/companion/data',
+  dataDir: '<COOPANION_DIR>/data/home/companion/data',
   cfg: {},
 });
 
